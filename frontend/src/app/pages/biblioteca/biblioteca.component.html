@@ -1,0 +1,1043 @@
+<app-header />
+
+<div id="view-catalogo">
+  <!-- PANEL DE ESTADÍSTICAS -->
+  <div class="stats-controls-bar">
+    <span class="stats-drag-hint">Arrastra los bloques para cambiar su posición</span>
+    <label class="stats-cols-label" for="stats-cols-select">
+      Bloques por línea:
+      <app-custom-select
+        inputId="stats-cols-select"
+        [compact]="true"
+        [options]="statsColsOptions"
+        [value]="statsCols()"
+        (valueChange)="onStatsColsChange($event)"
+      />
+    </label>
+  </div>
+
+  <section class="stats-grid" id="stats-grid" [style.--stats-cols]="statsCols()">
+    @for (statId of statsOrder(); track statId) {
+      @switch (statId) {
+        @case ('horas') {
+          <div
+            class="stat-card"
+            draggable="true"
+            [class.is-dragging-stat]="draggedStatId() === 'horas'"
+            [class.stat-drop-target]="dropTargetStatId() === 'horas'"
+            (dragstart)="onStatDragStart($event, 'horas')"
+            (dragover)="onStatDragOver($event, 'horas')"
+            (dragleave)="onStatDragLeave('horas')"
+            (drop)="onStatDrop($event, 'horas')"
+            (dragend)="onStatDragEnd()"
+          >
+            <span class="stat-label">Horas Totales</span>
+            <div class="stat-value">
+              {{ (estadisticas()?.total_horas ?? 0).toLocaleString('es-ES') }}
+              <span class="stat-unit">h</span>
+            </div>
+            <span class="stat-sub">Tiempo acumulado jugado</span>
+          </div>
+        }
+        @case ('juegos') {
+          <div
+            class="stat-card"
+            draggable="true"
+            [class.is-dragging-stat]="draggedStatId() === 'juegos'"
+            [class.stat-drop-target]="dropTargetStatId() === 'juegos'"
+            (dragstart)="onStatDragStart($event, 'juegos')"
+            (dragover)="onStatDragOver($event, 'juegos')"
+            (dragleave)="onStatDragLeave('juegos')"
+            (drop)="onStatDrop($event, 'juegos')"
+            (dragend)="onStatDragEnd()"
+          >
+            <span class="stat-label">Juegos Registrados</span>
+            <div class="stat-value">{{ estadisticas()?.total_juegos ?? 0 }}</div>
+            <span class="stat-sub">En tu biblioteca personal</span>
+          </div>
+        }
+        @case ('plataformas') {
+          <div
+            class="stat-card"
+            draggable="true"
+            [class.is-dragging-stat]="draggedStatId() === 'plataformas'"
+            [class.stat-drop-target]="dropTargetStatId() === 'plataformas'"
+            (dragstart)="onStatDragStart($event, 'plataformas')"
+            (dragover)="onStatDragOver($event, 'plataformas')"
+            (dragleave)="onStatDragLeave('plataformas')"
+            (drop)="onStatDrop($event, 'plataformas')"
+            (dragend)="onStatDragEnd()"
+          >
+            <span class="stat-label">Plataformas Activas</span>
+            <div class="stat-value">{{ estadisticas()?.total_plataformas ?? 0 }}</div>
+            <span class="stat-sub">Consolas y tiendas registradas</span>
+          </div>
+        }
+        @case ('marcas') {
+          <div
+            class="stat-card stat-brands"
+            draggable="true"
+            [class.is-dragging-stat]="draggedStatId() === 'marcas'"
+            [class.stat-drop-target]="dropTargetStatId() === 'marcas'"
+            (dragstart)="onStatDragStart($event, 'marcas')"
+            (dragover)="onStatDragOver($event, 'marcas')"
+            (dragleave)="onStatDragLeave('marcas')"
+            (drop)="onStatDrop($event, 'marcas')"
+            (dragend)="onStatDragEnd()"
+          >
+            <span class="stat-label">Distribución por Marca</span>
+            <div class="brand-bars">
+              @for (b of brandHoursBars(); track b.marca) {
+                <div class="brand-bar-item">
+                  <span class="brand-bar-name">{{ b.marca }}</span>
+                  <div class="brand-bar-track">
+                    <div
+                      class="brand-bar-fill"
+                      [style.width.%]="b.pct"
+                      [style.background]="b.color"
+                    ></div>
+                  </div>
+                  <span class="brand-bar-hours">{{ b.horas.toLocaleString('es-ES') }}h</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        @case ('completados') {
+          <div
+            class="stat-card stat-brands"
+            draggable="true"
+            [class.is-dragging-stat]="draggedStatId() === 'completados'"
+            [class.stat-drop-target]="dropTargetStatId() === 'completados'"
+            (dragstart)="onStatDragStart($event, 'completados')"
+            (dragover)="onStatDragOver($event, 'completados')"
+            (dragleave)="onStatDragLeave('completados')"
+            (drop)="onStatDrop($event, 'completados')"
+            (dragend)="onStatDragEnd()"
+          >
+            <span class="stat-label">Completados (100%)</span>
+            <div class="brand-bars">
+              @if (brandPlatinumsBars().length === 0) {
+                <span class="stat-sub">Ninguno marcado aún</span>
+              } @else {
+                @for (b of brandPlatinumsBars(); track b.marca) {
+                  <div class="brand-bar-item">
+                    <span class="brand-bar-name">{{ b.marca }}</span>
+                    <div class="brand-bar-track">
+                      <div
+                        class="brand-bar-fill"
+                        [style.width.%]="b.pct"
+                        [style.background]="b.color"
+                      ></div>
+                    </div>
+                    <span class="brand-bar-hours">{{ b.count }}</span>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
+
+  <!-- BARRA DE FILTROS Y BÚSQUEDA -->
+  <section class="toolbar">
+    <div class="search-box">
+      <span class="search-icon">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input
+        type="text"
+        id="input-busqueda"
+        placeholder="Buscar juego por título..."
+        autocomplete="off"
+        [ngModel]="filtroTexto()"
+        (ngModelChange)="filtroTexto.set($event)"
+      />
+    </div>
+    <div class="filter-tabs" id="filter-tabs">
+      @for (tab of ['todas', 'mixtos', 'PlayStation', 'PC', 'Xbox', 'Nintendo', 'Sega']; track tab) {
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="filtroMarca() === tab"
+          (click)="filtroMarca.set(tab)"
+        >
+          {{ tab === 'todas' ? 'Todas' : tab === 'mixtos' ? 'Mixtos' : tab }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- GRID DE JUEGOS -->
+  <main>
+    <div class="section-title-row">
+      <h2 id="section-title">
+        {{ sectionTitleLabel() }} (<span id="count-juegos">{{ juegosFiltrados().length }}</span>)
+      </h2>
+      <div class="sort-selector">
+        <label for="select-orden">Ordenar por:</label>
+        <app-custom-select
+          inputId="select-orden"
+          [options]="ordenOptions"
+          [value]="orden()"
+          (valueChange)="orden.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="games-grid" id="games-grid">
+      @if (cargando()) {
+        <div class="empty-state">
+          <h3>Cargando biblioteca...</h3>
+          <p>Conectando con tu catálogo de SecuestrHours.</p>
+        </div>
+      } @else if (juegosFiltrados().length === 0) {
+        <div class="empty-state">
+          <h3>No se encontraron videojuegos</h3>
+          <p>Prueba con otro término de búsqueda o selecciona otra categoría.</p>
+        </div>
+      } @else {
+        @for (juego of juegosFiltrados(); track juego.id) {
+          <div
+            class="game-card"
+            [class.is-pinned]="juego.anclado"
+            [class.has-cover]="!!juego.portada_url?.trim()"
+            [class.is-showing-hours]="isShowingHours(juego)"
+            (contextmenu)="abrirMenuJuego($event, juego)"
+          >
+            <div
+              class="game-card-header"
+              title="Clic para abrir el detalle completo del juego"
+              (click)="onCardHeaderClick($event, juego)"
+            >
+              <div class="game-title-group">
+                @if (juego.anclado) {
+                  <span class="game-pin-badge" title="Juego anclado al inicio" [innerHTML]="icons.pin"></span>
+                }
+                <h3 class="game-title">{{ juego.titulo }}</h3>
+              </div>
+              <div class="game-header-right">
+                <span class="game-total-badge">{{ juego.total_horas.toLocaleString('es-ES') }} h</span>
+              </div>
+            </div>
+
+            <div class="game-card-body" (click)="onCardBodyClick($event, juego)">
+              @if (juego.portada_url?.trim()) {
+                <div class="game-cover-view">
+                  <img
+                    class="game-cover-img"
+                    [src]="juego.portada_url"
+                    [alt]="juego.titulo"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  @if (getPlatinosJuegoAbrev(juego).length > 0) {
+                    <div
+                      class="platinum-sticker-cover"
+                      [title]="'100% completado en: ' + getPlatinosJuegoAbrev(juego).join(', ')"
+                    >
+                      <app-platinum-sticker />
+                    </div>
+                  }
+                  <span class="game-cover-hint">Clic para ver horas</span>
+                </div>
+              }
+
+              <div class="game-hours-view">
+                @if (getDistinctPlatformsCount(juego) > 1) {
+                  <div class="badge-multi">
+                    Multiplataforma ({{ getDistinctPlatformsCount(juego) }})
+                  </div>
+                }
+
+                <div class="game-platforms-container">
+                  @if ((juego.plataformas_asociadas || []).length === 0) {
+                    <span style="color:var(--text-dim); font-size:0.85rem;">Sin plataformas asignadas</span>
+                  } @else {
+                    @for (jp of juego.plataformas_asociadas; track jp.id) {
+                      <div
+                        class="platform-block"
+                        (contextmenu)="abrirMenuPlataforma($event, juego, jp)"
+                      >
+                        <div class="platform-header">
+                          <div class="platform-info">
+                            <div class="platform-badges-wrapper">
+                              @for (plat of getPlataformasDeTramo(jp); track plat.id) {
+                                @if (isPlatPlatinada(jp, plat.id)) {
+                                  <span class="platform-badge-platinum-wrap">
+                                    <span class="platform-badge badge-{{ plat.marca.toLowerCase() }}">
+                                      {{ plat.abreviatura }}
+                                    </span>
+                                    <span
+                                      class="platinum-sticker-inline"
+                                      [title]="'100% / Platino en ' + plat.abreviatura"
+                                    >
+                                      <app-platinum-sticker />
+                                    </span>
+                                  </span>
+                                } @else {
+                                  <span class="platform-badge badge-{{ plat.marca.toLowerCase() }}">
+                                    {{ plat.abreviatura }}
+                                  </span>
+                                }
+                              }
+                            </div>
+                            <span class="platform-subtotal">{{ jp.subtotal_horas }} h</span>
+                          </div>
+                          <button
+                            type="button"
+                            class="btn-dots btn-dots-plat"
+                            title="Opciones de este tramo"
+                            (click)="abrirMenuPlataforma($event, juego, jp, true)"
+                          >
+                            &middot;&middot;&middot;
+                          </button>
+                        </div>
+
+                        <div class="desgloses-list">
+                          @for (g of jp.grupos || []; track g.id) {
+                            <div
+                              class="desglose-grupo"
+                              [class.is-collapsed]="g.colapsado"
+                              [class.is-drop-target]="dropGrupoId() === g.id"
+                              (dragover)="onGrupoDragOver($event, g.id, jp.id)"
+                              (drop)="onGrupoDrop($event, g.id, jp.id)"
+                            >
+                              <div
+                                class="desglose-grupo-header"
+                                title="Clic para expandir/contraer · Arrastra entradas aquí"
+                                (click)="toggleGrupoColapsado(g)"
+                                (contextmenu)="abrirMenuGrupo($event, g, jp.id)"
+                              >
+                                <div class="desglose-grupo-left">
+                                  <span class="grupo-chevron">&#9656;</span>
+                                  <span class="grupo-nombre">{{ g.nombre }}</span>
+                                  <span class="grupo-count">({{ (g.desgloses || []).length }})</span>
+                                </div>
+                                <div class="desglose-grupo-right">
+                                  <span class="desglose-horas">
+                                    {{ (+g.total_horas || 0).toLocaleString('es-ES') }} h
+                                  </span>
+                                  <button
+                                    type="button"
+                                    class="btn-dots btn-dots-grupo"
+                                    title="Opciones del contenedor"
+                                    (click)="abrirMenuGrupo($event, g, jp.id, true)"
+                                  >
+                                    &middot;&middot;&middot;
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div class="desglose-grupo-body">
+                                @if ((g.desgloses || []).length === 0) {
+                                  <div class="grupo-empty-drop">Arrastra entradas de horas aquí</div>
+                                } @else {
+                                  @for (d of g.desgloses; track d.id) {
+                                    <div
+                                      class="desglose-item"
+                                      draggable="true"
+                                      (dragstart)="onDesgloseDragStart($event, d, jp.id)"
+                                      (dragend)="onDesgloseDragEnd()"
+                                      (contextmenu)="abrirMenuDesglose($event, d)"
+                                    >
+                                      <div class="desglose-left">
+                                        <span class="desglose-concepto" [title]="d.concepto">
+                                          {{ d.concepto }}
+                                        </span>
+                                      </div>
+                                      <div class="desglose-right">
+                                        <span class="desglose-horas">
+                                          {{ (+d.horas).toLocaleString('es-ES') }} h
+                                        </span>
+                                      </div>
+                                    </div>
+                                  }
+                                }
+                              </div>
+                            </div>
+                          }
+
+                          <div
+                            class="desgloses-ungrouped"
+                            [class.is-drop-target]="dropGrupoId() === 'ungrouped'"
+                            (dragover)="onUngroupedDragOver($event, jp.id)"
+                            (drop)="onUngroupedDrop($event, jp.id)"
+                          >
+                            @if (getDesglosesSueltos(jp).length === 0 && (jp.grupos || []).length === 0) {
+                              <span style="font-size:0.75rem; color:var(--text-dim); padding:0.2rem 0.5rem;">
+                                Sin desgloses (clic derecho para añadir)
+                              </span>
+                            } @else {
+                              @for (d of getDesglosesSueltos(jp); track d.id) {
+                                <div
+                                  class="desglose-item"
+                                  draggable="true"
+                                  (dragstart)="onDesgloseDragStart($event, d, jp.id)"
+                                  (dragend)="onDesgloseDragEnd()"
+                                  (contextmenu)="abrirMenuDesglose($event, d)"
+                                >
+                                  <div class="desglose-left">
+                                    <span class="desglose-concepto" [title]="d.concepto">
+                                      {{ d.concepto }}
+                                    </span>
+                                  </div>
+                                  <div class="desglose-right">
+                                    <span class="desglose-horas">
+                                      {{ (+d.horas).toLocaleString('es-ES') }} h
+                                    </span>
+                                  </div>
+                                </div>
+                              }
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </main>
+
+  <!-- ACCIONES DEL CATÁLOGO AL FINAL DE LA LISTA -->
+  <div class="catalog-bottom-actions">
+    <button type="button" class="btn btn-secondary" (click)="abrirModalCrearPlataforma()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      Nueva Plataforma
+    </button>
+    <button type="button" class="btn btn-primary" (click)="abrirModalNuevoJuego()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      Añadir Juego
+    </button>
+  </div>
+</div>
+
+<app-footer />
+
+<!-- INPUT OCULTO PARA PORTADA PERSONALIZADA -->
+<input
+  #customCoverInput
+  type="file"
+  accept="image/png,image/jpeg,image/webp,image/gif"
+  style="display: none;"
+  (change)="onCustomCoverSelected($event)"
+/>
+
+<!-- MENÚ CONTEXTUAL DESPLEGABLE (CLIC DERECHO) -->
+@if (ctxVisible()) {
+  <div
+    id="context-menu"
+    class="context-menu"
+    style="display: block;"
+    [style.left.px]="ctxX()"
+    [style.top.px]="ctxY()"
+  >
+    <div class="context-menu-header">{{ ctxHeader() }}</div>
+    <div class="context-menu-items">
+      @for (item of ctxItems(); track item.label) {
+        <div
+          class="context-menu-item"
+          [class.danger]="item.danger"
+          (click)="ejecutarCtxItem(item)"
+        >
+          @if (item.icon) {
+            <span [innerHTML]="item.icon" style="display:inline-flex;"></span>
+          }
+          <span>{{ item.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- MODAL: AÑADIR NUEVO JUEGO -->
+@if (modalActivo() === 'nuevo-juego') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Añadir Nuevo Juego</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitNuevoJuego()">
+      <div class="form-group igdb-autocomplete-group">
+        <label for="nj-titulo">Título del Juego *</label>
+        <input
+          type="text"
+          id="nj-titulo"
+          name="njTitulo"
+          required
+          autocomplete="off"
+          placeholder="Escribe para buscar en IGDB o pon tu título..."
+          [ngModel]="njTitulo"
+          (ngModelChange)="onNjTituloInput($event)"
+        />
+        @if (njDropdownVisible()) {
+          <div class="igdb-dropdown" style="display: block;">
+            @if (njDropdownMsg()) {
+              <div class="igdb-dropdown-empty">{{ njDropdownMsg() }}</div>
+            } @else {
+              @for (item of njResultados(); track item.nombre + ($index)) {
+                <div class="igdb-suggestion-item" (click)="seleccionarIGDBItem(item)">
+                  <img
+                    class="igdb-suggestion-thumb"
+                    [src]="item.portada_url || '/SecuestrHours-Icon.svg'"
+                    [alt]="item.nombre"
+                    loading="lazy"
+                  />
+                  <div class="igdb-suggestion-info">
+                    <span class="igdb-suggestion-name">
+                      {{ item.nombre }}
+                      <span class="igdb-source-pill">{{ (item.source || 'igdb').toUpperCase() }}</span>
+                    </span>
+                    <span class="igdb-suggestion-meta">
+                      {{ formatIGDBMeta(item) }}
+                    </span>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+        @if (njPortadaUrl) {
+          <div class="igdb-selected-preview" style="display: flex;">
+            <img [src]="njPortadaUrl" alt="Portada seleccionada" />
+            <div class="igdb-selected-meta">
+              <span class="igdb-selected-tag">Portada de IGDB lista</span>
+              <span class="igdb-selected-title">{{ njTitulo }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn-clear-cover"
+              title="Quitar portada"
+              (click)="limpiarNjPortada()"
+            >
+              &times;
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Plataforma(s) del Tramo Inicial * (marca una o varias, ej: PS4 y PS5)</label>
+        <div class="platform-picker-box">
+          @for (grupo of plataformasPorMarca(); track grupo.marca) {
+            <div style="font-size:0.72rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin:6px 0 2px 4px;">
+              {{ grupo.marca }}
+            </div>
+            @for (p of grupo.plataformas; track p.id) {
+              <label class="platform-chip-row">
+                <input
+                  type="checkbox"
+                  [checked]="njPlatIds.has(p.id)"
+                  (change)="toggleSetId(njPlatIds, p.id)"
+                />
+                <span>{{ p.nombre }}</span>
+                <span class="platform-badge badge-{{ p.marca.toLowerCase() }}" style="margin-left:auto;">
+                  {{ p.abreviatura }}
+                </span>
+              </label>
+            }
+          }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="nj-concepto">Concepto / Partida *</label>
+          <input
+            type="text"
+            id="nj-concepto"
+            name="njConcepto"
+            placeholder="Ej: General, Mundo 1, Campaña"
+            [(ngModel)]="njConcepto"
+          />
+        </div>
+        <div class="form-group">
+          <label for="nj-horas">Horas Iniciales *</label>
+          <input
+            type="number"
+            id="nj-horas"
+            name="njHoras"
+            min="0"
+            step="1"
+            required
+            [(ngModel)]="njHoras"
+          />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar Juego</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: CREAR PLATAFORMA -->
+@if (modalActivo() === 'crear-plataforma') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Crear Nueva Plataforma / Consola</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitCrearPlataforma()">
+      <div class="form-group">
+        <label for="cp-nombre">Nombre de la consola/tienda *</label>
+        <input
+          type="text"
+          id="cp-nombre"
+          name="cpNombre"
+          required
+          placeholder="Ej: Steam Deck"
+          [(ngModel)]="cpNombre"
+        />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cp-abreviatura">Abreviatura / Siglas *</label>
+          <input
+            type="text"
+            id="cp-abreviatura"
+            name="cpAbreviatura"
+            required
+            placeholder="Ej: SDECK"
+            [(ngModel)]="cpAbreviatura"
+          />
+        </div>
+        <div class="form-group">
+          <label for="cp-marca">Marca / Fabricante *</label>
+          <app-custom-select
+            inputId="cp-marca"
+            [options]="marcaOptions"
+            [value]="cpMarca"
+            (valueChange)="cpMarca = $event"
+          />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar Plataforma</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: EDITAR JUEGO -->
+@if (modalActivo() === 'editar-juego') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Editar Título del Juego</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitEditarJuego()">
+      <div class="form-group">
+        <label for="ej-titulo">Título del Juego *</label>
+        <input
+          type="text"
+          id="ej-titulo"
+          name="ejTitulo"
+          required
+          placeholder="Nuevo título..."
+          [(ngModel)]="ejTitulo"
+        />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: AÑADIR DESGLOSE DE HORAS -->
+@if (modalActivo() === 'agregar-horas') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ ahTituloModal }}</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitAgregarHoras()">
+      <div class="form-group">
+        <label for="ah-concepto">Concepto / Servidor / Mundo *</label>
+        <input
+          type="text"
+          id="ah-concepto"
+          name="ahConcepto"
+          required
+          placeholder="Ej: Mundo Hendel 3, Campaña Normal, Servidor X"
+          [(ngModel)]="ahConcepto"
+        />
+      </div>
+      <div class="form-group">
+        <label for="ah-horas">Horas Jugadas *</label>
+        <input
+          type="number"
+          id="ah-horas"
+          name="ahHoras"
+          min="0"
+          step="1"
+          required
+          [(ngModel)]="ahHoras"
+        />
+      </div>
+      <div class="form-group">
+        <label for="ah-notas">Notas adicionales (opcional)</label>
+        <textarea
+          id="ah-notas"
+          name="ahNotas"
+          rows="2"
+          placeholder="Detalles de la partida, versión del juego, etc."
+          [(ngModel)]="ahNotas"
+        ></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Registrar Horas</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: EDITAR DESGLOSE -->
+@if (modalActivo() === 'editar-desglose') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Editar Desglose / Horas</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitEditarDesglose()">
+      <div class="form-group">
+        <label for="ed-concepto">Concepto / Partida / Mundo *</label>
+        <input
+          type="text"
+          id="ed-concepto"
+          name="edConcepto"
+          required
+          [(ngModel)]="edConcepto"
+        />
+      </div>
+      <div class="form-group">
+        <label for="ed-horas">Horas Jugadas *</label>
+        <input
+          type="number"
+          id="ed-horas"
+          name="edHoras"
+          min="0"
+          step="1"
+          required
+          [(ngModel)]="edHoras"
+        />
+      </div>
+      <div class="form-group">
+        <label for="ed-notas">Notas adicionales</label>
+        <textarea
+          id="ed-notas"
+          name="edNotas"
+          rows="2"
+          [(ngModel)]="edNotas"
+        ></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Actualizar Desglose</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: ASOCIAR JUEGO A OTRA PLATAFORMA -->
+@if (modalActivo() === 'asociar-plataforma') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ apTituloModal }}</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitAsociarPlataforma()">
+      <div class="form-group">
+        <label>Plataforma(s) de este nuevo tramo * (marca una o varias)</label>
+        <div class="platform-picker-box">
+          @for (grupo of plataformasPorMarca(); track grupo.marca) {
+            <div style="font-size:0.72rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin:6px 0 2px 4px;">
+              {{ grupo.marca }}
+            </div>
+            @for (p of grupo.plataformas; track p.id) {
+              <label class="platform-chip-row">
+                <input
+                  type="checkbox"
+                  [checked]="apPlatIds.has(p.id)"
+                  (change)="toggleSetId(apPlatIds, p.id)"
+                />
+                <span>{{ p.nombre }}</span>
+                <span class="platform-badge badge-{{ p.marca.toLowerCase() }}" style="margin-left:auto;">
+                  {{ p.abreviatura }}
+                </span>
+              </label>
+            }
+          }
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="ap-concepto">Concepto inicial *</label>
+          <input type="text" id="ap-concepto" name="apConcepto" required [(ngModel)]="apConcepto" />
+        </div>
+        <div class="form-group">
+          <label for="ap-horas">Horas iniciales *</label>
+          <input type="number" id="ap-horas" name="apHoras" min="0" step="1" required [(ngModel)]="apHoras" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Asociar Plataforma</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: GESTIONAR PLATAFORMAS DEL TRAMO -->
+@if (modalActivo() === 'cambiar-plataforma') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ cpTramoTituloModal }}</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitCambiarPlataforma()">
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.2rem;">
+        Marca o desmarca las plataformas asignadas a este tramo de horas (puedes seleccionar varias):
+      </p>
+      <div class="form-group">
+        <label>Plataformas asignadas *</label>
+        <div class="platform-picker-box">
+          @for (grupo of plataformasPorMarca(); track grupo.marca) {
+            <div style="font-size:0.72rem; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin:6px 0 2px 4px;">
+              {{ grupo.marca }}
+            </div>
+            @for (p of grupo.plataformas; track p.id) {
+              <label class="platform-chip-row">
+                <input
+                  type="checkbox"
+                  [checked]="cpPlatIds.has(p.id)"
+                  (change)="toggleSetId(cpPlatIds, p.id)"
+                />
+                <span>{{ p.nombre }}</span>
+                <span class="platform-badge badge-{{ p.marca.toLowerCase() }}" style="margin-left:auto;">
+                  {{ p.abreviatura }}
+                </span>
+              </label>
+            }
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar Plataformas</button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: CONTENEDOR DE HORAS -->
+@if (modalActivo() === 'grupo-desglose') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ grupoId ? 'Renombrar Contenedor' : 'Nuevo Contenedor de Horas' }}</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitGrupoDesglose()">
+      <div class="form-group">
+        <label for="grupo-form-nombre">Nombre del contenedor *</label>
+        <input
+          type="text"
+          id="grupo-form-nombre"
+          name="grupoNombre"
+          required
+          placeholder="Ej: Java Edition, Servidores, Modpacks..."
+          [(ngModel)]="grupoNombre"
+        />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">
+          {{ grupoId ? 'Guardar Nombre' : 'Crear Contenedor' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+}
+
+<!-- MODAL: BUSCAR / CAMBIAR PORTADA EN IGDB -->
+@if (modalActivo() === 'buscar-portada') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ bpTituloModal }}</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <div class="modal-form">
+      <div class="form-group" style="display: flex; gap: 0.5rem;">
+        <input
+          type="text"
+          name="bpQuery"
+          placeholder="Buscar título en IGDB..."
+          style="flex: 1;"
+          [(ngModel)]="bpQuery"
+          (keydown.enter)="buscarPortadaIGDB()"
+        />
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="bpBuscando()"
+          (click)="buscarPortadaIGDB()"
+        >
+          Buscar
+        </button>
+      </div>
+      <div class="bp-resultados-list">
+        @if (bpMensaje()) {
+          <div class="igdb-dropdown-empty">{{ bpMensaje() }}</div>
+        } @else {
+          @for (item of bpResultados(); track item.nombre + ($index)) {
+            <div class="igdb-suggestion-item" (click)="seleccionarPortadaIGDB(item)">
+              <img
+                class="igdb-suggestion-thumb"
+                [src]="item.portada_url!"
+                [alt]="item.nombre"
+                loading="lazy"
+              />
+              <div class="igdb-suggestion-info">
+                <span class="igdb-suggestion-name">
+                  {{ item.nombre }}
+                  <span class="igdb-source-pill">{{ (item.source || 'igdb').toUpperCase() }}</span>
+                </span>
+                <span class="igdb-suggestion-meta">
+                  {{ formatIGDBMeta(item) }}
+                </span>
+              </div>
+            </div>
+          }
+        }
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          style="color: #fda4af; border-color: rgba(244,63,94,0.35);"
+          (click)="quitarPortadaJuego()"
+        >
+          Quitar portada
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+}
+
+<!-- MODAL: PLATINO / 100% -->
+@if (modalActivo() === 'platino') {
+<div
+  class="modal-backdrop show"
+  (click)="$event.target === $event.currentTarget && cerrarModal()"
+>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>{{ platinoTituloModal }}</h3>
+      <button type="button" class="btn-close" (click)="cerrarModal()">&times;</button>
+    </div>
+    <form class="modal-form" (ngSubmit)="submitPlatino()">
+      <p style="font-size: 0.86rem; color: var(--text-dim); margin: 0;">
+        Marca la(s) plataforma(s) donde has conseguido el 100% de los logros o trofeos:
+      </p>
+      <div class="platform-picker-box">
+        @if (platinoTramos().length === 0) {
+          <span style="font-size:0.85rem; color:var(--text-dim);">
+            Este juego no tiene plataformas asignadas todavía.
+          </span>
+        } @else {
+          @for (item of platinoTramos(); track item.jpId + '-' + item.platId) {
+            <label class="platform-chip-row">
+              <input type="checkbox" [(ngModel)]="item.checked" [name]="'plat_' + item.jpId + '_' + item.platId" />
+              <span>{{ item.nombre }}</span>
+              <span class="platform-badge badge-{{ item.marca.toLowerCase() }}" style="margin-left:auto;">
+                {{ item.abreviatura }}
+              </span>
+            </label>
+          }
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+}

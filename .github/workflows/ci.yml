@@ -1,0 +1,40 @@
+name: SecuestrHours CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Comprobar configuración de Django
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: 'ci-test-secret-key-secuestrhours'
+          DJANGO_DEBUG: 'True'
+        run: python manage.py check
+
+      - name: Ejecutar suite de pruebas (tracker)
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: 'ci-test-secret-key-secuestrhours'
+          DJANGO_DEBUG: 'True'
+        run: python manage.py test tracker -v 2

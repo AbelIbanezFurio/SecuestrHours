@@ -1,0 +1,1286 @@
+<div
+  id="view-perfil"
+  [style.--prof-primary]="lucesConfig().color_primario"
+  [style.--prof-secondary]="lucesConfig().color_secundario"
+  [style.--prof-tertiary]="lucesConfig().color_terciario"
+  [style.--prof-primary-rgb]="primaryRgb()"
+  [style.--prof-secondary-rgb]="secondaryRgb()"
+  [style.--prof-tertiary-rgb]="tertiaryRgb()"
+  [style.--prof-bg-dim]="(lucesConfig().fondo_oscuro / 100).toFixed(2)"
+  [style.--prof-bg-blur]="lucesConfig().fondo_blur + 'px'"
+  [style.--prof-card-alpha]="(lucesConfig().tarjeta_opacidad / 100).toFixed(2)"
+  [attr.data-tarjeta-cristal]="lucesConfig().tarjeta_cristal ? '1' : null"
+  [attr.data-luces-count]="lucesConfig().modo_color === 'tres' ? '3' : null"
+  [attr.data-luces-anim]="lucesConfig().modo_color !== 'uno' && lucesConfig().animacion === 'movimiento' ? lucesConfig().tipo_movimiento : null"
+>
+  @if (perfilActivo()?.fondo_url?.trim(); as fondoUrl) {
+    <div
+      id="profile-screen-bg"
+      class="profile-screen-bg"
+      style="display: block;"
+      [style.background-image]="'url(&quot;' + fondoUrl + '&quot;)'"
+    ></div>
+  }
+
+  <div class="profile-nav-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div style="display: flex; align-items: center; gap: 0.65rem;">
+      @if (!esAmigo()) {
+        <button type="button" class="btn btn-secondary btn-sm" (click)="volverABiblioteca()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver a la Biblioteca
+        </button>
+      } @else {
+        <button type="button" class="btn btn-secondary btn-sm" (click)="volverAMiPerfil()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Volver a mi Perfil
+        </button>
+      }
+    </div>
+
+    @if (!esAmigo()) {
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        style="border-color: rgba(244, 63, 94, 0.35); color: #fda4af; display: inline-flex; align-items: center; gap: 0.4rem;"
+        (click)="cerrarSesion()"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        <span>Cerrar Sesión</span>
+      </button>
+    }
+  </div>
+
+  @if (cargando() && !perfilActivo()) {
+    <div class="empty-state">
+      <h3>Cargando perfil...</h3>
+      <p>Obteniendo datos, insignias y expositores.</p>
+    </div>
+  } @else if (perfilActivo(); as p) {
+    <div class="profile-container-card" [class.profile-readonly]="esAmigo()">
+      <!-- BANNER CON HENDIDURA SEMICIRCULAR -->
+      <div class="profile-banner-wrapper">
+        <div class="profile-banner-bg">
+          @if (p.banner_url?.trim()) {
+            <img
+              class="profile-banner-custom-img"
+              [src]="p.banner_url"
+              alt="Banner de perfil"
+              style="display: block;"
+            />
+          }
+          <div class="banner-neon-mesh"></div>
+        </div>
+
+        <div class="banner-notch-indentation">
+          <div class="avatar-cradle-socket">
+            <img
+              class="profile-avatar-img"
+              [src]="avatarUrl()"
+              alt="Avatar de usuario"
+              width="132"
+              height="132"
+              [style.image-rendering]="avatarEsUpload() ? 'auto' : 'pixelated'"
+              style="width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover !important; display: block !important; border: none !important; outline: none !important;"
+            />
+          </div>
+          @if (!esAmigo()) {
+            <button
+              type="button"
+              class="btn-reroll-avatar"
+              title="Generar nueva expresión facial pixel art"
+              (click)="rerollAvatar()"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- ENGRANAJE DE AJUSTES -->
+      @if (!esAmigo()) {
+        <div id="profile-settings-anchor" class="profile-settings-anchor">
+          <button
+            #gearBtn
+            type="button"
+            id="btn-perfil-ajustes"
+            class="btn-profile-settings-gear"
+            [class.is-active]="drawerAbierto()"
+            title="Ajustes de perfil y cuentas"
+            aria-label="Ajustes de perfil y cuentas"
+            (click)="toggleDrawer()"
+          >
+            <svg class="gear-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+
+          <input #avatarFileInput type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" (change)="onAvatarFileSelected($event)" />
+          <input #bannerFileInput type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" (change)="onMediaPerfilSelected($event, 'banner')" />
+          <input #fondoFileInput type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" (change)="onMediaPerfilSelected($event, 'fondo')" />
+        </div>
+      }
+
+      <!-- DATOS PRINCIPALES DEL USUARIO -->
+      <div class="profile-info-section">
+        <!-- Nombre real -->
+        <div class="profile-editable-block">
+          @if (!editandoNombre()) {
+            <div
+              class="editable-display-wrapper"
+              [title]="esAmigo() ? '' : 'Clic para editar tu nombre real'"
+              (click)="abrirEditNombre()"
+            >
+              <h2 class="profile-realname-text">
+                {{ p.nombre_real?.trim() ? p.nombre_real : p.nickname }}
+              </h2>
+              @if (!esAmigo()) {
+                <span class="click-edit-hint">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </span>
+              }
+            </div>
+          } @else {
+            <div class="inline-input-wrapper" style="display: flex;">
+              <input
+                type="text"
+                class="profile-input"
+                placeholder="Tu nombre real (opcional)"
+                [(ngModel)]="nombreDraft"
+              />
+              <div class="inline-btn-group">
+                <button type="button" class="btn btn-primary btn-sm" (click)="guardarNombre()">Guardar</button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="editandoNombre.set(false)">Cancelar</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Nickname y estado online -->
+        <div class="profile-nickname-row">
+          @if (p.nombre_real?.trim()) {
+            <span class="profile-nickname-badge">{{ p.nickname }}</span>
+          }
+          @if (esAmigo()) {
+            <span class="friend-profile-online-badge" [class.is-online]="p.online" [class.is-offline]="!p.online">
+              <span [class]="p.online ? 'status-dot-online' : 'status-dot-offline'"></span>
+              <span>{{ p.online ? 'online' : 'offline' }}</span>
+            </span>
+          }
+        </div>
+
+        <!-- Biografía -->
+        <div class="profile-editable-block bio-block">
+          @if (!editandoBio()) {
+            <div
+              class="editable-display-wrapper"
+              [title]="esAmigo() ? '' : 'Clic para editar tu biografía'"
+              (click)="abrirEditBio()"
+            >
+              <p class="profile-bio-text" [class.is-empty]="!p.biografia?.trim()">
+                {{ p.biografia?.trim() ? p.biografia : (esAmigo() ? 'Sin biografía.' : 'Haz clic aquí para añadir una biografía sobre ti...') }}
+              </p>
+              @if (!esAmigo()) {
+                <span class="click-edit-hint">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                </span>
+              }
+            </div>
+          } @else {
+            <div class="inline-input-wrapper" style="display: flex;">
+              <textarea
+                class="profile-textarea"
+                rows="3"
+                placeholder="Escribe algo sobre ti, qué géneros juegas..."
+                [(ngModel)]="bioDraft"
+              ></textarea>
+              <div class="inline-btn-group">
+                <button type="button" class="btn btn-primary btn-sm" (click)="guardarBio()">Guardar</button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="editandoBio.set(false)">Cancelar</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- INSIGNIAS -->
+        @if (todasInsignias().length > 0) {
+          <div class="profile-badges-strip" style="display: flex;">
+            @if (insigniasVisibles().length > 0) {
+              <div class="profile-badges-grid">
+                @for (ins of insigniasVisibles(); track ins.id) {
+                  <button
+                    type="button"
+                    class="profile-badge-tile tier-{{ ins.tier }}"
+                    [attr.aria-label]="ins.nombre"
+                    (click)="modalInsigniasAbierto.set(true)"
+                  >
+                    <img
+                      class="profile-badge-img"
+                      [src]="'/badges/' + ins.categoria + '.svg'"
+                      [alt]="ins.nombre"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span class="insignia-tooltip tier-{{ ins.tier }}">
+                      <strong>{{ ins.nombre }}</strong>
+                      <span>{{ ins.descripcion }}</span>
+                    </span>
+                  </button>
+                }
+              </div>
+            }
+            <button
+              type="button"
+              class="profile-badge-more"
+              (click)="modalInsigniasAbierto.set(true)"
+            >
+              @if (esAmigo()) {
+                Insignias ({{ insigniasDesbloqueadas().length }}/{{ todasInsignias().length }})
+              } @else {
+                Elegir insignias ({{ insigniasVisibles().length }}/6 · {{ insigniasDesbloqueadas().length }}/{{ todasInsignias().length }})
+              }
+            </button>
+          </div>
+        }
+
+        <!-- EXPOSITORES -->
+        <section id="section-expositores" class="expositores-section">
+          <div class="expositores-header">
+            <h3 class="profile-subblock-title" style="border-bottom: none; padding-bottom: 0;">
+              Expositores
+            </h3>
+            @if (!esAmigo()) {
+              <div id="expositores-add-wrap" class="expositores-add-wrap">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  (click)="addExpMenuVisible.set(!addExpMenuVisible())"
+                >
+                  + Añadir expositor
+                </button>
+                @if (addExpMenuVisible()) {
+                  <div class="context-menu" style="display: block; position: absolute; right: 0; top: calc(100% + 6px);">
+                    <div class="context-menu-header">Seleccionar expositor</div>
+                    <div class="context-menu-items">
+                      <button type="button" class="context-menu-item" (click)="anadirExpositor('estadisticas')">
+                        <span>Estadísticas de juego</span>
+                      </button>
+                      <button type="button" class="context-menu-item" (click)="anadirExpositor('completados')">
+                        <span>Juegos completados (100%)</span>
+                      </button>
+                      <button type="button" class="context-menu-item" (click)="anadirExpositor('logros')">
+                        <span>Logros y trofeos</span>
+                      </button>
+                      <button type="button" class="context-menu-item" (click)="anadirExpositor('ultimos_logros')">
+                        <span>Últimos logros conseguidos</span>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="expositores-list">
+            @if (expositores().length === 0) {
+              <div class="expositor-empty-msg">
+                {{ esAmigo() ? 'Este perfil aún no tiene expositores.' : 'Sin expositores añadidos todavía.' }}
+              </div>
+            } @else {
+              @for (mod of expositores(); track $index; let idx = $index) {
+                <div class="expositor-module">
+                  <div class="expositor-module-header">
+                    <div class="expositor-module-title">
+                      {{
+                        mod.tipo === 'estadisticas'
+                          ? 'Expositor de Estadísticas'
+                          : mod.tipo === 'completados'
+                            ? 'Expositor de Completados (100%)'
+                            : mod.tipo === 'logros'
+                              ? 'Expositor de Logros y Trofeos'
+                              : 'Últimos Logros Conseguidos'
+                      }}
+                    </div>
+                    @if (!esAmigo()) {
+                      <div class="expositor-module-controls">
+                        <button
+                          type="button"
+                          class="btn-expositor-dots"
+                          title="Opciones del expositor"
+                          aria-label="Opciones del expositor"
+                          (click)="abrirMenuExpositor($event, idx)"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="5" r="2"></circle>
+                            <circle cx="12" cy="12" r="2"></circle>
+                            <circle cx="12" cy="19" r="2"></circle>
+                          </svg>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  @switch (mod.tipo) {
+                    @case ('estadisticas') {
+                      <div class="exp-stats-flex" [style.--exp-cols]="mod.cols || 4">
+                        @for (k of getStatsOrden(mod); track k) {
+                          <div
+                            class="exp-stat-card"
+                            [class.is-highlighted]="mod.destacado === k"
+                            [class.is-draggable]="!esAmigo()"
+                            [attr.draggable]="!esAmigo()"
+                            (dragstart)="onExpItemDragStart($event, idx, k)"
+                            (dragover)="onExpItemDragOver($event, idx, k)"
+                            (drop)="onExpItemDrop($event, idx, k)"
+                          >
+                            @switch (k) {
+                              @case ('horas_totales') {
+                                <span class="stat-label">Horas Totales</span>
+                                <div class="stat-value">
+                                  {{ (+(p.expositores_datos?.estadisticas?.total_horas || 0)).toLocaleString('es-ES') }}
+                                  <span class="stat-unit">h</span>
+                                </div>
+                                <span class="stat-sub">Tiempo acumulado jugado</span>
+                              }
+                              @case ('juegos_registrados') {
+                                <span class="stat-label">Juegos Registrados</span>
+                                <div class="stat-value">{{ p.expositores_datos?.estadisticas?.total_juegos || 0 }}</div>
+                                <span class="stat-sub">En la biblioteca personal</span>
+                              }
+                              @case ('plataformas_activas') {
+                                <span class="stat-label">Plataformas Activas</span>
+                                <div class="stat-value">{{ p.expositores_datos?.estadisticas?.total_plataformas || 0 }}</div>
+                                <span class="stat-sub">Consolas y tiendas</span>
+                              }
+                              @case ('distribucion_marca') {
+                                <span class="stat-label">Distribución por Marca</span>
+                                @if (getBrandBars(p.expositores_datos?.estadisticas?.horas_por_marca).length === 0) {
+                                  <span class="stat-sub">Sin datos aún</span>
+                                } @else {
+                                  <div class="brand-bars">
+                                    @for (b of getBrandBars(p.expositores_datos?.estadisticas?.horas_por_marca); track b.marca) {
+                                      <div class="brand-bar-item">
+                                        <span class="brand-bar-name">{{ b.marca }}</span>
+                                        <div class="brand-bar-track">
+                                          <div class="brand-bar-fill" [style.width.%]="b.pct" [style.background]="b.color"></div>
+                                        </div>
+                                        <span class="brand-bar-hours">{{ b.val.toLocaleString('es-ES') }}h</span>
+                                      </div>
+                                    }
+                                  </div>
+                                }
+                              }
+                              @case ('completados_marca') {
+                                <span class="stat-label">Completados (100%)</span>
+                                @if (getBrandBars(p.expositores_datos?.estadisticas?.completados_por_marca).length === 0) {
+                                  <span class="stat-sub">Sin datos aún</span>
+                                } @else {
+                                  <div class="brand-bars">
+                                    @for (b of getBrandBars(p.expositores_datos?.estadisticas?.completados_por_marca); track b.marca) {
+                                      <div class="brand-bar-item">
+                                        <span class="brand-bar-name">{{ b.marca }}</span>
+                                        <div class="brand-bar-track">
+                                          <div class="brand-bar-fill" [style.width.%]="b.pct" [style.background]="b.color"></div>
+                                        </div>
+                                        <span class="brand-bar-hours">{{ b.val }}</span>
+                                      </div>
+                                    }
+                                  </div>
+                                }
+                              }
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                    @case ('completados') {
+                      @if ((p.expositores_datos?.completados || []).length === 0) {
+                        <div class="expositor-empty-msg">Todavía no hay juegos marcados como completados al 100%.</div>
+                      } @else if (getCompletadosExpositor(mod).length === 0) {
+                        <div class="expositor-empty-msg">No has seleccionado ningún juego completado en este expositor.</div>
+                      } @else {
+                        <div class="exp-completados-grid" [style.--exp-cols]="mod.cols || 4">
+                          @for (j of getCompletadosExpositor(mod); track j.id) {
+                            <div
+                              class="exp-comp-card"
+                              [class.is-highlighted]="mod.destacado_id === j.id"
+                              [class.is-draggable]="!esAmigo()"
+                              [attr.draggable]="!esAmigo()"
+                              (dragstart)="onExpItemDragStart($event, idx, j.id)"
+                              (dragover)="onExpItemDragOver($event, idx, j.id)"
+                              (drop)="onExpItemDrop($event, idx, j.id)"
+                            >
+                              <div class="exp-comp-cover-wrap">
+                                @if (j.portada_url) {
+                                  <img class="exp-comp-cover" [src]="j.portada_url" [alt]="j.titulo" loading="lazy" decoding="async" draggable="false" />
+                                } @else {
+                                  <span>{{ j.titulo }}</span>
+                                }
+                              </div>
+                              <div class="exp-comp-title">{{ j.titulo }}</div>
+                              <div class="exp-comp-meta">
+                                <div style="display:flex; gap:0.25rem; flex-wrap:wrap;">
+                                  @for (bp of j.plataformas_platinadas || []; track bp.id) {
+                                    <span class="platform-badge badge-{{ (bp.marca || 'pc').toLowerCase() }}">{{ bp.abreviatura }}</span>
+                                  }
+                                </div>
+                                <span class="game-total-badge" style="font-size:0.74rem; padding:0.15rem 0.45rem;">
+                                  {{ (+j.total_horas || 0).toLocaleString('es-ES') }} h
+                                </span>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                    @case ('logros') {
+                      @if ((p.expositores_datos?.logros_obtenidos || []).length === 0) {
+                        <div class="expositor-empty-msg">Todavía no hay logros obtenidos para mostrar.</div>
+                      } @else if (getLogrosExpositor(mod).length === 0) {
+                        <div class="expositor-empty-msg">Pulsa "Configurar" para elegir tus logros obtenidos favoritos.</div>
+                      } @else {
+                        <div class="exp-logros-grid" [style.--exp-cols]="mod.cols || 3">
+                          @for (l of getLogrosExpositor(mod); track l.logro_id) {
+                            <div
+                              class="exp-logro-card"
+                              [class.is-highlighted]="mod.destacado_id === l.logro_id"
+                              [class.is-draggable]="!esAmigo()"
+                              [attr.draggable]="!esAmigo()"
+                              (dragstart)="onExpItemDragStart($event, idx, l.logro_id)"
+                              (dragover)="onExpItemDragOver($event, idx, l.logro_id)"
+                              (drop)="onExpItemDrop($event, idx, l.logro_id)"
+                            >
+                              <img class="exp-logro-icon" [src]="l.icono_url || '/trophy_default.svg'" alt="" loading="lazy" decoding="async" draggable="false" />
+                              <div class="exp-logro-info">
+                                <span class="exp-logro-name" [title]="l.nombre">{{ l.nombre }}</span>
+                                <span class="exp-logro-game">
+                                  {{ l.juego_titulo }}{{ l.porcentaje_global != null ? ' · ' + (+l.porcentaje_global).toFixed(1) + '%' : '' }}
+                                </span>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                    @case ('ultimos_logros') {
+                      @if (getUltimosLogrosExpositor(mod).length === 0) {
+                        <div class="expositor-empty-msg">Todavía no hay logros obtenidos recientes para mostrar.</div>
+                      } @else {
+                        <div class="exp-logros-grid" [style.--exp-cols]="mod.cols || 3">
+                          @for (l of getUltimosLogrosExpositor(mod); track l.logro_id) {
+                            <div class="exp-logro-card">
+                              <img class="exp-logro-icon" [src]="l.icono_url || '/trophy_default.svg'" alt="" loading="lazy" decoding="async" />
+                              <div class="exp-logro-info">
+                                <span class="exp-logro-name" [title]="l.nombre">{{ l.nombre }}</span>
+                                <span class="exp-logro-game">
+                                  {{ l.juego_titulo }}{{ l.porcentaje_global != null ? ' · ' + (+l.porcentaje_global).toFixed(1) + '%' : '' }}{{ l.fecha ? ' · ' + l.fecha : '' }}
+                                </span>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                  }
+                </div>
+              }
+            }
+          </div>
+        </section>
+
+        <!-- AMIGOS Y SOLICITUDES (SOLO PERFIL PROPIO) -->
+        @if (!esAmigo()) {
+          <section id="section-amigos" class="friends-section-card">
+            <h3 class="profile-subblock-title">Amigos</h3>
+            <div class="friends-toolbar">
+              <form class="friends-request-form" (ngSubmit)="enviarSolicitudAmistad()">
+                <div class="nickname-prefix-input">
+                  <span class="nickname-at">&#64;</span>
+                  <input
+                    type="text"
+                    name="amigoNickname"
+                    placeholder="nickname"
+                    autocomplete="off"
+                    required
+                    [(ngModel)]="amigoNicknameInput"
+                  />
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Solicitar</button>
+              </form>
+
+              <div class="friends-bell-wrapper">
+                <button
+                  type="button"
+                  class="btn-bell"
+                  title="Solicitudes de amistad"
+                  aria-label="Solicitudes de amistad"
+                  (click)="campanaAbierta.set(!campanaAbierta())"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                  </svg>
+                  @if (solicitudesPendientes().length > 0) {
+                    <span class="bell-badge-dot" style="display: block;"></span>
+                  }
+                </button>
+
+                @if (campanaAbierta()) {
+                  <div class="friends-bell-dropdown" style="display: block;">
+                    <div class="friends-dropdown-header">Solicitudes de amistad</div>
+                    <div class="friends-notifs-list">
+                      @if (solicitudesPendientes().length === 0) {
+                        <div class="friends-empty-notifs">No tienes solicitudes pendientes.</div>
+                      } @else {
+                        @for (sol of solicitudesPendientes(); track sol.id) {
+                          <div class="friend-notif-item">
+                            <img
+                              class="friend-notif-avatar"
+                              [src]="sol.de_usuario.foto_url || '/static/avatars/avatar_default.png'"
+                              [alt]="sol.de_usuario.nickname"
+                            />
+                            <div class="friend-notif-info">
+                              <span class="friend-notif-nick">{{ sol.de_usuario.nickname }}</span>
+                              @if (sol.de_usuario.nombre_real) {
+                                <span class="friend-notif-name">{{ sol.de_usuario.nombre_real }}</span>
+                              }
+                            </div>
+                            <div class="friend-notif-actions">
+                              <button type="button" class="btn btn-primary btn-xs" (click)="responderSolicitud(sol.id, 'aceptar')">Aceptar</button>
+                              <button type="button" class="btn btn-secondary btn-xs" (click)="responderSolicitud(sol.id, 'rechazar')">Rechazar</button>
+                            </div>
+                          </div>
+                        }
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="friends-list-block">
+              <div class="friends-list-header">
+                <h3>Lista de Amigos ({{ amigos().length }})</h3>
+              </div>
+              <div class="friends-list-grid">
+                @if (amigos().length === 0) {
+                  <div class="friends-empty-state">
+                    Todavía no tienes amigos agregados. Envía una solicitud por su &#64;nickname arriba.
+                  </div>
+                } @else {
+                  @for (amigo of amigos(); track amigo.id) {
+                    <div
+                      class="friend-card"
+                      [title]="'Ver perfil de ' + amigo.nickname"
+                      (click)="abrirPerfilAmigo(amigo.id)"
+                    >
+                      <img
+                        class="friend-card-avatar"
+                        [src]="amigo.foto_url || '/static/avatars/avatar_default.png'"
+                        [alt]="amigo.nickname"
+                      />
+                      <div class="friend-card-info">
+                        @if (amigo.nombre_real?.trim()) {
+                          <div class="friend-card-name">{{ amigo.nombre_real }}</div>
+                        }
+                        <div class="friend-card-nick">{{ amigo.nickname }}</div>
+                        <div class="friend-status-row" [class.is-online]="amigo.online" [class.is-offline]="!amigo.online">
+                          <span [class]="amigo.online ? 'status-dot-online' : 'status-dot-offline'"></span>
+                          <span>{{ amigo.online ? 'online' : 'offline' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          </section>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<app-footer />
+
+<!-- PANEL LATERAL DERECHO: AJUSTES DEL PERFIL -->
+@if (!esAmigo()) {
+  <aside
+    #drawerEl
+    id="profile-settings-drawer"
+    class="profile-settings-drawer"
+    [class.is-open]="drawerAbierto()"
+    [class.is-closing]="drawerClosing()"
+    [attr.aria-hidden]="!drawerAbierto()"
+  >
+    <div class="profile-drawer-header">
+      <div>
+        <h3 class="profile-drawer-title">Ajustes del Perfil</h3>
+        <span class="profile-drawer-sub">Imagen, datos personales y cuentas</span>
+      </div>
+      <button type="button" class="btn-close" aria-label="Cerrar ajustes" (click)="cerrarDrawer()">&times;</button>
+    </div>
+
+    <div class="profile-drawer-content">
+      <div class="profile-drawer-section">
+        <h4 class="profile-subblock-title">Personalización visual</h4>
+        <div class="profile-drawer-actions">
+          <button type="button" class="profile-settings-item" (click)="triggerFileInput('avatar')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>Cargar foto de perfil</span>
+          </button>
+          @if (tieneAvatarPersonal()) {
+            <button type="button" class="profile-settings-item danger" (click)="quitarMediaPerfil('avatar')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span>Quitar foto de perfil</span>
+            </button>
+          }
+          <button type="button" class="profile-settings-item" (click)="triggerFileInput('banner')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M2 13l5-5 4 4 3-3 8 8"></path></svg>
+            <span>Cargar banner</span>
+          </button>
+          @if (tieneBannerPersonal()) {
+            <button type="button" class="profile-settings-item danger" (click)="quitarMediaPerfil('banner')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              <span>Quitar banner</span>
+            </button>
+          }
+          <button type="button" class="profile-settings-item" (click)="triggerFileInput('fondo')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="2"></rect><circle cx="8" cy="9" r="1.5"></circle><path d="M21 15l-5-5L5 21"></path></svg>
+            <span>Cargar fondo de pantalla</span>
+          </button>
+          <button
+            type="button"
+            class="profile-settings-item danger"
+            [disabled]="!tieneFondoPersonal()"
+            (click)="quitarMediaPerfil('fondo')"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <span>Quitar fondo de pantalla</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- LUCES DEL PERFIL -->
+      <div class="profile-drawer-section">
+        <div class="luces-header-row">
+          <h4 class="profile-subblock-title" style="border-bottom: none; padding-bottom: 0;">Luces del perfil</h4>
+          <button type="button" class="btn-subtle-link" (click)="restablecerLuces()">Restablecer</button>
+        </div>
+
+        <div class="luces-panel">
+          <div class="luces-field">
+            <span class="luces-label">Cantidad de colores</span>
+            <div class="luces-segmented luces-segmented-3">
+              <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().modo_color === 'uno'" (click)="setLucesModo('uno')">1 color</button>
+              <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().modo_color === 'dos'" (click)="setLucesModo('dos')">2 colores</button>
+              <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().modo_color === 'tres'" (click)="setLucesModo('tres')">3 colores</button>
+            </div>
+          </div>
+
+          <div class="luces-pickers-grid">
+            <label class="luces-color-box">
+              <span class="luces-color-title">Primario</span>
+              <div class="luces-color-row">
+                <input type="color" class="luces-color-input" [ngModel]="lucesConfig().color_primario" (ngModelChange)="setLuzColor('color_primario', $event)" />
+                <span class="luces-color-hex">{{ lucesConfig().color_primario.toUpperCase() }}</span>
+              </div>
+            </label>
+            @if (lucesConfig().modo_color !== 'uno') {
+              <label class="luces-color-box">
+                <span class="luces-color-title">Secundario</span>
+                <div class="luces-color-row">
+                  <input type="color" class="luces-color-input" [ngModel]="lucesConfig().color_secundario" (ngModelChange)="setLuzColor('color_secundario', $event)" />
+                  <span class="luces-color-hex">{{ lucesConfig().color_secundario.toUpperCase() }}</span>
+                </div>
+              </label>
+            }
+            @if (lucesConfig().modo_color === 'tres') {
+              <label class="luces-color-box">
+                <span class="luces-color-title">Terciario</span>
+                <div class="luces-color-row">
+                  <input type="color" class="luces-color-input" [ngModel]="lucesConfig().color_terciario" (ngModelChange)="setLuzColor('color_terciario', $event)" />
+                  <span class="luces-color-hex">{{ lucesConfig().color_terciario.toUpperCase() }}</span>
+                </div>
+              </label>
+            }
+          </div>
+
+          @if (lucesConfig().modo_color !== 'uno') {
+            <div class="luces-field">
+              <span class="luces-label">Bordes e iluminación</span>
+              <div class="luces-segmented">
+                <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().animacion === 'estatico'" (click)="setLucesAnim('estatico')">Estático</button>
+                <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().animacion === 'movimiento'" (click)="setLucesAnim('movimiento')">Con movimiento</button>
+              </div>
+            </div>
+
+            @if (lucesConfig().animacion === 'movimiento') {
+              <div class="luces-field">
+                <span class="luces-label">Tipo de movimiento</span>
+                <div class="luces-segmented">
+                  <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().tipo_movimiento === 'transicion'" (click)="setLucesMov('transicion')">Transición</button>
+                  <button type="button" class="luces-seg-btn" [class.is-active]="lucesConfig().tipo_movimiento === 'rotacion'" (click)="setLucesMov('rotacion')">Contorno</button>
+                </div>
+              </div>
+            }
+          }
+
+          <div class="luces-palettes-block">
+            <div class="luces-palettes-header">
+              <span class="luces-label">Paletas guardadas ({{ lucesConfig().paletas.length }}/5)</span>
+              <button
+                type="button"
+                class="btn btn-secondary btn-xs"
+                [disabled]="lucesConfig().paletas.length >= 5"
+                (click)="guardarPaletaActual()"
+              >
+                + Guardar
+              </button>
+            </div>
+            <div class="luces-paletas-list">
+              @if (lucesConfig().paletas.length === 0) {
+                <span class="luces-paletas-empty">Sin paletas guardadas todavía.</span>
+              } @else {
+                @for (pal of lucesConfig().paletas; track $index; let i = $index) {
+                  <div
+                    class="luces-paleta-chip"
+                    [class.is-active]="isPaletaActiva(pal)"
+                    [title]="'Aplicar paleta ' + (i + 1)"
+                    (click)="aplicarPaleta(pal)"
+                  >
+                    <span class="luces-paleta-swatches">
+                      <span class="luces-paleta-dot" [style.background]="pal.color_primario"></span>
+                      <span class="luces-paleta-dot" [style.background]="pal.color_secundario"></span>
+                      @if (pal.modo_color === 'tres') {
+                        <span class="luces-paleta-dot" [style.background]="pal.color_terciario"></span>
+                      }
+                    </span>
+                    <button type="button" class="luces-paleta-del" title="Eliminar paleta" (click)="eliminarPaleta(i, $event)">&times;</button>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <div class="luces-backdrop-block">
+            <span class="luces-label">Fondo y tarjeta</span>
+            <label class="luces-slider-row">
+              <span>Oscurecer fondo <strong>{{ lucesConfig().fondo_oscuro }}%</strong></span>
+              <input type="range" min="0" max="85" step="5" [ngModel]="lucesConfig().fondo_oscuro" (ngModelChange)="setFondoSlider('fondo_oscuro', $event)" />
+            </label>
+            <label class="luces-slider-row">
+              <span>Desenfoque fondo <strong>{{ lucesConfig().fondo_blur }} px</strong></span>
+              <input type="range" min="0" max="20" step="1" [ngModel]="lucesConfig().fondo_blur" (ngModelChange)="setFondoSlider('fondo_blur', $event)" />
+            </label>
+            <label class="luces-toggle-row">
+              <input type="checkbox" [ngModel]="lucesConfig().tarjeta_cristal" (ngModelChange)="setTarjetaCristal($event)" />
+              <span>Tarjeta efecto cristal</span>
+            </label>
+            @if (lucesConfig().tarjeta_cristal) {
+              <label class="luces-slider-row" style="display: flex;">
+                <span>Opacidad cristal <strong>{{ lucesConfig().tarjeta_opacidad }}%</strong></span>
+                <input type="range" min="10" max="95" step="5" [ngModel]="lucesConfig().tarjeta_opacidad" (ngModelChange)="setFondoSlider('tarjeta_opacidad', $event)" />
+              </label>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- INFORMACIÓN DEL PERFIL -->
+      @if (perfilPropio(); as pp) {
+        <div class="profile-extras-panel profile-drawer-section">
+          <h3 class="profile-subblock-title">Información del perfil</h3>
+          <div class="extras-row">
+            <div class="extra-field">
+              <span class="extra-field-title">Correo Electrónico</span>
+              @if (!editandoEmail()) {
+                <div class="extra-field-with-btn">
+                  <span class="extra-field-content">{{ pp.email }}</span>
+                  <button type="button" class="btn-subtle-link" (click)="abrirEditEmail()">Editar</button>
+                </div>
+              } @else {
+                <div class="fnac-editor-box" style="display: flex;">
+                  <input type="email" class="profile-date-input" placeholder="correo@ejemplo.com" [(ngModel)]="emailDraft" />
+                  <button type="button" class="btn btn-primary btn-sm" (click)="guardarEmail()">Guardar</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="editandoEmail.set(false)">Cancelar</button>
+                </div>
+              }
+            </div>
+
+            <div class="extra-field">
+              <span class="extra-field-title">Fecha de Nacimiento</span>
+              @if (!editandoFnac()) {
+                <div class="extra-field-with-btn">
+                  <span class="extra-field-content">{{ pp.fecha_nacimiento || 'No especificada' }}</span>
+                  <button type="button" class="btn-subtle-link" (click)="abrirEditFnac()">Editar</button>
+                </div>
+              } @else {
+                <div class="fnac-editor-box" style="display: flex;">
+                  <input type="date" class="profile-date-input" [(ngModel)]="fnacDraft" />
+                  <button type="button" class="btn btn-primary btn-sm" (click)="guardarFnac()">Guardar</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="editandoFnac.set(false)">Cancelar</button>
+                </div>
+              }
+            </div>
+
+            <div class="extra-field extra-field-full">
+              <span class="extra-field-title">Dirección Física</span>
+              @if (!editandoDir()) {
+                <div class="extra-field-with-btn">
+                  <span class="extra-field-content">{{ pp.direccion || 'No especificada' }}</span>
+                  <button type="button" class="btn-subtle-link" (click)="abrirEditDir()">Editar</button>
+                </div>
+              } @else {
+                <div class="fnac-editor-box" style="display: flex;">
+                  <input type="text" class="profile-date-input" placeholder="Calle, ciudad, código postal..." [(ngModel)]="dirDraft" />
+                  <button type="button" class="btn btn-primary btn-sm" (click)="guardarDir()">Guardar</button>
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="editandoDir.set(false)">Cancelar</button>
+                </div>
+              }
+            </div>
+
+            @if ((pp.avatar_historial || []).length > 0) {
+              <div class="extra-field extra-field-full">
+                <span class="extra-field-title">Histórico de Avatares Generados (últimos 5 - clic para rescatar)</span>
+                <div class="avatar-history-list">
+                  @for (url of pp.avatar_historial; track url; let idx = $index) {
+                    <button
+                      type="button"
+                      class="avatar-history-item"
+                      [title]="'Rescatar avatar anterior #' + (idx + 1)"
+                      (click)="restaurarAvatar(url)"
+                    >
+                      <img [src]="url" [alt]="'Avatar histórico ' + (idx + 1)" loading="lazy" />
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- CUENTAS VINCULADAS -->
+        <section class="friends-section-card linked-accounts-card profile-drawer-section">
+          <h3 class="profile-subblock-title">Cuentas Vinculadas</h3>
+          <label class="sync-toggle-row">
+            <input
+              type="checkbox"
+              [ngModel]="pp.sync_logros_activa !== false"
+              (ngModelChange)="toggleSyncLogros($event)"
+            />
+            <div class="sync-toggle-text">
+              <span>Sincronizar logros y trofeos automáticamente</span>
+              <small>Si lo desactivas, el marcado será 100% manual en todos tus juegos.</small>
+            </div>
+          </label>
+
+          <div class="linked-accounts-body">
+            <!-- STEAM -->
+            @if (getCuenta('steam'); as steam) {
+              <div class="linked-account-row">
+                <div class="linked-account-info">
+                  <span class="linked-account-name">Steam · {{ steam.display_name || steam.external_user_id }}</span>
+                  <span class="linked-account-meta">SteamID64: {{ steam.external_user_id }} · Última sinc.: {{ formatFecha(steam.ultima_sincronizacion) }}</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" style="color:#fda4af; border-color:rgba(244,63,94,0.35);" (click)="desvincularCuenta('steam')">Desvincular</button>
+              </div>
+            } @else {
+              <div class="linked-account-row">
+                <div class="linked-account-info">
+                  <span class="linked-account-name">Steam</span>
+                  <span class="linked-account-meta">
+                    {{ cuentasData()?.steam_api_configurada ? 'Introduce tu SteamID64 o enlace de perfil público' : 'Falta STEAM_API_KEY en el servidor' }}
+                  </span>
+                </div>
+                <form class="linked-account-form" (ngSubmit)="vincularSteam()">
+                  <input
+                    type="text"
+                    name="steamIdentificador"
+                    placeholder="7656119... o steamcommunity.com/id/..."
+                    [disabled]="!cuentasData()?.steam_api_configurada"
+                    required
+                    [(ngModel)]="steamIdentificador"
+                  />
+                  <button type="submit" class="btn btn-primary btn-sm" [disabled]="!cuentasData()?.steam_api_configurada">Vincular</button>
+                </form>
+              </div>
+            }
+
+            <!-- PSN -->
+            @if (getCuenta('psn'); as psn) {
+              <div class="linked-account-row">
+                <div class="linked-account-info">
+                  <span class="linked-account-name">PlayStation Network · {{ psn.display_name || psn.external_user_id }}</span>
+                  <span class="linked-account-meta">PSN ID: {{ psn.display_name || '' }} · Última sinc.: {{ formatFecha(psn.ultima_sincronizacion) }}</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" style="color:#fda4af; border-color:rgba(244,63,94,0.35);" (click)="desvincularCuenta('psn')">Desvincular</button>
+              </div>
+            } @else {
+              <div class="linked-account-row" style="flex-direction: column; align-items: stretch;">
+                <div class="linked-account-info">
+                  <span class="linked-account-name">PlayStation Network (PS4 / PS5)</span>
+                  <span class="linked-account-meta">Asistente guiado por código NPSSO (caduca aprox. cada 2 meses).</span>
+                </div>
+                <label style="display:flex; align-items:flex-start; gap:0.5rem; font-size:0.78rem; color:var(--text-muted); cursor:pointer;">
+                  <input type="checkbox" style="margin-top:2px;" [(ngModel)]="psnAceptaTerminos" />
+                  <span>Acepto vincular mi sesión de solo lectura mediante NPSSO. SecuestrHours nunca solicita ni guarda mi contraseña de PlayStation.</span>
+                </label>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                  <a href="https://www.playstation.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">1. Abrir PlayStation</a>
+                  <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">2. Obtener código NPSSO</a>
+                </div>
+                <form class="linked-account-form" (ngSubmit)="vincularPsn()">
+                  <input
+                    type="text"
+                    name="psnNpsso"
+                    placeholder="Pega aquí el código NPSSO (o el JSON completo)"
+                    [disabled]="!psnAceptaTerminos"
+                    required
+                    [(ngModel)]="psnNpsso"
+                  />
+                  <button type="submit" class="btn btn-primary btn-sm" [disabled]="!psnAceptaTerminos">Vincular PSN</button>
+                </form>
+              </div>
+            }
+
+            <!-- XBOX -->
+            @if (getCuenta('xbox'); as xbox) {
+              <div class="linked-account-row">
+                <div class="linked-account-info">
+                  <span class="linked-account-name">Xbox Live · {{ xbox.display_name || xbox.external_user_id }}</span>
+                  <span class="linked-account-meta">XUID: {{ xbox.external_user_id }} · Última sinc.: {{ formatFecha(xbox.ultima_sincronizacion) }}</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" style="color:#fda4af; border-color:rgba(244,63,94,0.35);" (click)="desvincularCuenta('xbox')">Desvincular</button>
+              </div>
+            } @else {
+              <div class="linked-account-row">
+                <div class="linked-account-info">
+                  <span class="linked-account-name">Xbox Live</span>
+                  <span class="linked-account-meta">
+                    {{ cuentasData()?.xbox_api_configurada ? 'Conecta con Microsoft OAuth para sincronizar logros' : 'Faltan credenciales de Microsoft/Xbox en el servidor' }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  [disabled]="!cuentasData()?.xbox_api_configurada"
+                  (click)="vincularXbox()"
+                >
+                  Conectar Xbox
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </aside>
+}
+
+<!-- MENÚ CONTEXTUAL EXPOSITOR -->
+@if (expItemMenuVisible() && expItemMenuIdx() !== null) {
+  <div
+    id="expositor-item-menu"
+    class="context-menu"
+    style="display: block;"
+    [style.left.px]="expItemMenuX()"
+    [style.top.px]="expItemMenuY()"
+  >
+    <div class="context-menu-header">Opciones del expositor</div>
+    <div class="context-menu-items">
+      <button type="button" class="context-menu-item" (click)="abrirModalConfigExpositor(expItemMenuIdx()!)">
+        <span>Configurar</span>
+      </button>
+      <button
+        type="button"
+        class="context-menu-item"
+        [disabled]="expItemMenuIdx()! <= 0"
+        (click)="moverExpositor(expItemMenuIdx()!, -1)"
+      >
+        <span>Subir</span>
+      </button>
+      <button
+        type="button"
+        class="context-menu-item"
+        [disabled]="expItemMenuIdx()! >= expositores().length - 1"
+        (click)="moverExpositor(expItemMenuIdx()!, 1)"
+      >
+        <span>Bajar</span>
+      </button>
+      <div class="context-menu-divider"></div>
+      <button type="button" class="context-menu-item danger" (click)="eliminarExpositor(expItemMenuIdx()!)">
+        <span>Eliminar expositor</span>
+      </button>
+    </div>
+  </div>
+}
+
+<!-- MODAL: INSIGNIAS DE PERFIL -->
+@if (modalInsigniasAbierto()) {
+  <div
+    class="modal-backdrop show"
+    (click)="$event.target === $event.currentTarget && modalInsigniasAbierto.set(false)"
+  >
+    <div class="modal modal-insignias">
+      <div class="modal-header">
+        <h3>
+          {{
+            esAmigo()
+              ? 'Insignias de Jugador (' + insigniasDesbloqueadas().length + ' / ' + todasInsignias().length + ')'
+              : 'Insignias de Jugador (' + insigniasElegidasIds().length + '/6 visibles · ' + insigniasDesbloqueadas().length + '/' + todasInsignias().length + ')'
+          }}
+        </h3>
+        <button type="button" class="btn-close" (click)="modalInsigniasAbierto.set(false)">&times;</button>
+      </div>
+      <div class="insignias-modal-grid">
+        @for (ins of todasInsignias(); track ins.id) {
+          <div class="insignia-modal-card tier-{{ ins.tier }}" [class.is-unlocked]="ins.desbloqueada" [class.is-locked]="!ins.desbloqueada">
+            <div class="insignia-modal-row">
+              <div class="insignia-modal-icon-box tier-{{ ins.tier }}">
+                <img [src]="'/badges/' + ins.categoria + '.svg'" alt="" loading="lazy" decoding="async" />
+              </div>
+              <div class="insignia-modal-meta">
+                <div class="insignia-modal-top">
+                  <span class="insignia-modal-name">{{ ins.nombre }}</span>
+                  @if (!esAmigo() && ins.desbloqueada) {
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      [class.btn-primary]="insigniasElegidasIds().includes(ins.id)"
+                      [class.btn-secondary]="!insigniasElegidasIds().includes(ins.id)"
+                      (click)="toggleInsigniaVisible(ins.id)"
+                    >
+                      {{ insigniasElegidasIds().includes(ins.id) ? 'En perfil ✓' : 'Mostrar' }}
+                    </button>
+                  } @else {
+                    <span class="insignia-modal-prog">{{ ins.desbloqueada ? '✓' : ins.progreso }}</span>
+                  }
+                </div>
+                <span class="insignia-modal-desc">{{ ins.descripcion }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL: CONFIGURAR EXPOSITOR -->
+@if (modalConfigExpAbierto()) {
+  <div
+    class="modal-backdrop show"
+    (click)="$event.target === $event.currentTarget && modalConfigExpAbierto.set(false)"
+  >
+    <div class="modal modal-exp-config">
+      <div class="modal-header">
+        <h3>Configurar Expositor</h3>
+        <button type="button" class="btn-close" (click)="modalConfigExpAbierto.set(false)">&times;</button>
+      </div>
+      <div class="modal-form">
+        @if (configExpDraft.tipo === 'estadisticas') {
+          <div class="form-group">
+            <label>Bloques por línea</label>
+            <app-custom-select
+              [options]="configExpColsOptions"
+              [value]="configExpDraft.cols || 4"
+              (valueChange)="configExpDraft.cols = $event"
+            />
+          </div>
+          <div class="form-group">
+            <label>Orden de bloques y bloque destacado</label>
+            <div class="exp-config-list">
+              @for (k of configExpDraft.orden || []; track k; let i = $index) {
+                <div
+                  class="exp-config-row"
+                  draggable="true"
+                  (dragstart)="onCfgDragStart(i)"
+                  (dragover)="$event.preventDefault()"
+                  (drop)="onCfgDrop(i, 'stats')"
+                >
+                  <div class="exp-config-left">
+                    <span class="exp-drag-handle" title="Arrastrar para reordenar">&#8942;&#8942;</span>
+                    <span>{{ getStatLabel(k) }}</span>
+                  </div>
+                  <div class="exp-config-actions">
+                    <button
+                      type="button"
+                      class="btn btn-xs"
+                      [class.btn-primary]="configExpDraft.destacado === k"
+                      [class.btn-secondary]="configExpDraft.destacado !== k"
+                      (click)="configExpDraft.destacado = configExpDraft.destacado === k ? null : k"
+                    >
+                      {{ configExpDraft.destacado === k ? 'Destacado' : 'Destacar' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (configExpDraft.tipo === 'completados') {
+          <div class="form-group">
+            <label>Juegos por línea</label>
+            <app-custom-select
+              [options]="configExp3a5Options"
+              [value]="configExpDraft.cols || 4"
+              (valueChange)="configExpDraft.cols = $event"
+            />
+          </div>
+          <label class="luces-toggle-row">
+            <input type="checkbox" [(ngModel)]="configExpDraft.mostrar_todos" />
+            <span>Mostrar todos los juegos completados (100%)</span>
+          </label>
+          @if (!configExpDraft.mostrar_todos) {
+            <div class="exp-config-list">
+              @for (j of perfilPropio()?.expositores_datos?.completados || []; track j.id) {
+                <div class="exp-config-row">
+                  <label class="exp-config-left" style="cursor:pointer;">
+                    <input
+                      type="checkbox"
+                      [checked]="(configExpDraft.juegos_ids || []).includes(j.id)"
+                      (change)="configExpDraft.juegos_ids = toggleIdEnArray(configExpDraft.juegos_ids, j.id)"
+                    />
+                    <span>{{ j.titulo }}</span>
+                  </label>
+                  <button
+                    type="button"
+                    class="btn btn-xs"
+                    [class.btn-primary]="configExpDraft.destacado_id === j.id"
+                    [class.btn-secondary]="configExpDraft.destacado_id !== j.id"
+                    (click)="configExpDraft.destacado_id = configExpDraft.destacado_id === j.id ? null : j.id"
+                  >
+                    {{ configExpDraft.destacado_id === j.id ? 'Destacado' : 'Destacar' }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        } @else if (configExpDraft.tipo === 'logros') {
+          <div class="form-group">
+            <label>Logros por línea</label>
+            <app-custom-select
+              [options]="configExp3a5Options"
+              [value]="configExpDraft.cols || 3"
+              (valueChange)="configExpDraft.cols = $event"
+            />
+          </div>
+          <div class="exp-config-list">
+            @for (l of perfilPropio()?.expositores_datos?.logros_obtenidos || []; track l.logro_id) {
+              <div class="exp-config-row">
+                <label class="exp-config-left" style="cursor:pointer;">
+                  <input
+                    type="checkbox"
+                    [checked]="(configExpDraft.logros_ids || []).includes(l.logro_id)"
+                    (change)="configExpDraft.logros_ids = toggleIdEnArray(configExpDraft.logros_ids, l.logro_id)"
+                  />
+                  <span>{{ l.nombre }} ({{ l.juego_titulo }})</span>
+                </label>
+                <button
+                  type="button"
+                  class="btn btn-xs"
+                  [class.btn-primary]="configExpDraft.destacado_id === l.logro_id"
+                  [class.btn-secondary]="configExpDraft.destacado_id !== l.logro_id"
+                  (click)="configExpDraft.destacado_id = configExpDraft.destacado_id === l.logro_id ? null : l.logro_id"
+                >
+                  {{ configExpDraft.destacado_id === l.logro_id ? 'Destacado' : 'Destacar' }}
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="form-group">
+            <label>Logros por línea</label>
+            <app-custom-select
+              [options]="configExp3a5Options"
+              [value]="configExpDraft.cols || 3"
+              (valueChange)="configExpDraft.cols = $event"
+            />
+          </div>
+          <div class="form-group">
+            <label>Cantidad de logros recientes</label>
+            <app-custom-select
+              [options]="configExpCantOptions"
+              [value]="configExpDraft.cantidad || 6"
+              (valueChange)="configExpDraft.cantidad = $event"
+            />
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modalConfigExpAbierto.set(false)">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="guardarConfigExpositor()">Guardar</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL: RECORTAR AVATAR -->
+@if (modalRecorteAbierto()) {
+  <div
+    class="modal-backdrop show"
+    (click)="$event.target === $event.currentTarget && modalRecorteAbierto.set(false)"
+  >
+    <div class="modal modal-avatar-crop">
+      <div class="modal-header">
+        <h3>Ajustar Foto de Perfil</h3>
+        <button type="button" class="btn-close" (click)="modalRecorteAbierto.set(false)">&times;</button>
+      </div>
+      <div class="modal-form">
+        <p class="avatar-crop-hint">Arrastra la imagen y ajusta el zoom para encuadrar tu foto dentro del círculo.</p>
+        <div
+          class="avatar-crop-stage"
+          (pointerdown)="onCropPointerDown($event)"
+        >
+          <img
+            class="avatar-crop-img"
+            [src]="cropObjectUrl"
+            alt="Vista previa"
+            draggable="false"
+            [style.width.px]="cropDispW"
+            [style.height.px]="cropDispH"
+            [style.transform]="'translate(calc(-50% + ' + cropOffsetX + 'px), calc(-50% + ' + cropOffsetY + 'px))'"
+            (load)="onCropImgLoad($event)"
+          />
+          <div class="avatar-crop-mask"></div>
+        </div>
+        <div class="avatar-crop-controls">
+          <span class="crop-zoom-label">Zoom</span>
+          <input
+            type="range"
+            min="1"
+            max="3"
+            step="0.02"
+            [ngModel]="cropZoom"
+            (ngModelChange)="onCropZoomChange($event)"
+          />
+          <span class="crop-zoom-value">{{ cropZoom.toFixed(1) }}x</span>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="modalRecorteAbierto.set(false)">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="confirmarRecorteAvatar()">Guardar foto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,498 @@
+<app-header />
+
+<div id="view-juego">
+  <div
+    class="profile-nav-bar"
+    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 0.75rem; flex-wrap: wrap;"
+  >
+    <button type="button" class="btn btn-secondary btn-sm" (click)="volverABiblioteca()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Volver a la Biblioteca
+    </button>
+    <button
+      type="button"
+      class="btn btn-secondary btn-sm"
+      title="Actualizar capturas e información desde IGDB y Steam"
+      (click)="refrescarMultimedia()"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+      <span>Actualizar multimedia</span>
+    </button>
+  </div>
+
+  @if (cargando() && !detalle()) {
+    <div class="empty-state">
+      <h3>Cargando detalle del juego...</h3>
+      <p>Obteniendo multimedia, plataformas y logros.</p>
+    </div>
+  } @else if (detalle(); as j) {
+    <div class="game-detail-card">
+      <!-- ZONA HERO SUPERIOR CON FONDO ATMOSFÉRICO Y CARRUSEL 16:9 -->
+      <div class="jd-hero-stage">
+        <div
+          class="jd-hero-backdrop"
+          [style.background-image]="heroBackdropUrl() ? 'url(&quot;' + heroBackdropUrl() + '&quot;)' : 'none'"
+        ></div>
+        <div class="game-carousel-wrapper">
+          <div
+            class="game-carousel-stage"
+            (contextmenu)="abrirMenuCarrusel($event)"
+          >
+            @if (currentMedia(); as media) {
+              <img class="game-carousel-img" [src]="media.url" alt="Captura del juego" />
+              <span class="jd-carousel-counter">{{ carouselIdx() + 1 }} / {{ mediaItems().length }}</span>
+            } @else {
+              <div class="game-carousel-empty">
+                <span>Sin capturas 16:9 disponibles todavía</span>
+              </div>
+            }
+
+            @if (mediaItems().length > 1) {
+              <button
+                type="button"
+                class="carousel-nav-btn prev"
+                aria-label="Imagen anterior"
+                (click)="moverCarrusel(-1)"
+              >
+                &#10094;
+              </button>
+              <button
+                type="button"
+                class="carousel-nav-btn next"
+                aria-label="Imagen siguiente"
+                (click)="moverCarrusel(1)"
+              >
+                &#10095;
+              </button>
+            }
+          </div>
+
+          @if (mediaItems().length > 1) {
+            <div class="carousel-thumbs">
+              @for (m of mediaItems(); track m.id; let i = $index) {
+                <button
+                  type="button"
+                  class="carousel-thumb-btn"
+                  [class.is-active]="i === carouselIdx()"
+                  (click)="carouselIdx.set(i)"
+                >
+                  <img [src]="m.url" [alt]="'Miniatura ' + (i + 1)" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- IDENTIDAD DEL JUEGO: PORTADA + TÍTULO + METADATOS + KPIs -->
+      <div class="jd-hero-identity">
+        @if (j.portada_url) {
+          <div class="jd-hero-cover-wrap">
+            <img class="jd-hero-cover" [src]="j.portada_url" [alt]="j.titulo" />
+          </div>
+        }
+        <div class="jd-hero-main">
+          <div class="game-detail-title-col">
+            <h2 class="game-detail-title">{{ j.titulo }}</h2>
+            <div class="jd-meta-chips">
+              @for (chip of metaChips(); track chip) {
+                <span class="jd-meta-chip">{{ chip }}</span>
+              }
+            </div>
+          </div>
+          <p class="game-detail-desc">
+            {{ j.descripcion?.trim() ? j.descripcion : 'Sin descripción disponible todavía.' }}
+          </p>
+        </div>
+        <div class="jd-hero-stats">
+          <div class="jd-hero-stat-item">
+            <span class="jd-hero-stat-label">Horas totales</span>
+            <span class="jd-hero-stat-value gradient-text">
+              {{ (+j.total_horas || 0).toLocaleString('es-ES') }} h
+            </span>
+          </div>
+          <div class="jd-hero-stat-row">
+            <div class="jd-hero-mini-stat">
+              <span class="jd-hero-stat-label">Plataformas</span>
+              <span class="jd-hero-mini-val">{{ plataformasJuego().length }}</span>
+            </div>
+            <div class="jd-hero-mini-stat">
+              <span class="jd-hero-stat-label">Completado</span>
+              <span class="jd-hero-mini-val">
+                {{ logrosStats().total > 0 ? logrosStats().pct + '%' : '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESUMEN DE TUS PLATAFORMAS Y HORAS -->
+      <div class="jd-section-block">
+        <h3 class="profile-subblock-title">Tus plataformas y horas</h3>
+        <div class="jd-platforms-summary">
+          @if ((j.plataformas_asociadas || []).length === 0) {
+            <span style="color:var(--text-dim); font-size:0.86rem;">Sin plataformas asignadas.</span>
+          } @else {
+            @for (jp of j.plataformas_asociadas; track jp.id) {
+              <div class="platform-block">
+                <div class="platform-header">
+                  <div class="platform-info">
+                    <div class="platform-badges-wrapper">
+                      @for (p of (jp.plataformas_detalle?.length ? jp.plataformas_detalle : (jp.plataforma_detalle ? [jp.plataforma_detalle] : [])); track p.id) {
+                        <span class="platform-badge badge-{{ (p.marca || 'pc').toLowerCase() }}">
+                          {{ p.abreviatura }}
+                        </span>
+                      }
+                    </div>
+                    <span class="platform-subtotal">{{ jp.subtotal_horas }} h</span>
+                  </div>
+                </div>
+                <div class="desgloses-list">
+                  @for (d of jp.desgloses || []; track d.id) {
+                    <div class="desglose-item" style="cursor:default;">
+                      <div class="desglose-left">
+                        <span class="desglose-concepto">{{ d.concepto }}</span>
+                      </div>
+                      <div class="desglose-right">
+                        <span class="desglose-horas">{{ (+d.horas).toLocaleString('es-ES') }} h</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- TROFEOS Y LOGROS -->
+      <div class="jd-section-block">
+        <div class="jd-logros-header">
+          <div>
+            <h3 class="profile-subblock-title" style="border-bottom: none; padding-bottom: 0;">
+              Trofeos y Logros
+            </h3>
+            <span class="jd-sync-status">{{ syncStatusInfo().statusText }}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <app-custom-select
+              inputId="jd-logros-orden"
+              [options]="ordenOptions"
+              [value]="ordenLogros()"
+              (valueChange)="ordenLogros.set($event)"
+            />
+            @if (!syncStatusInfo().syncDesactivada) {
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="syncEnCurso()"
+                (click)="sincronizarLogros()"
+              >
+                Sincronizar ahora
+              </button>
+            }
+            @if (logrosStats().total > 0) {
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="marcarTodosEnCurso()"
+                (click)="marcarTodosLogros()"
+              >
+                {{ logrosStats().todosMarcados ? 'Desmarcar todos' : 'Marcar todos' }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              (click)="mostrarFormManual.set(!mostrarFormManual())"
+            >
+              + Añadir logro manual
+            </button>
+          </div>
+        </div>
+
+        <div class="jd-plat-tabs">
+          @for (p of plataformasJuego(); track p.id) {
+            <button
+              type="button"
+              class="jd-plat-tab"
+              [class.active]="p.id === selectedPlatId()"
+              (click)="selectedPlatId.set(p.id)"
+            >
+              <span class="platform-badge badge-{{ (p.marca || 'pc').toLowerCase() }}">
+                {{ p.abreviatura }}
+              </span>
+              <span>{{ p.nombre }}</span>
+            </button>
+          }
+        </div>
+
+        @if (syncStatusInfo().showAviso) {
+          <div class="jd-warning-banner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>{{ syncStatusInfo().avisoText }}</span>
+          </div>
+        }
+
+        @if (mostrarFormManual()) {
+          <form class="jd-new-logro-form" style="display: flex;" (ngSubmit)="submitNuevoLogro()">
+            <input
+              type="text"
+              name="nuevoLogroNombre"
+              required
+              placeholder="Nombre del logro o trofeo *"
+              [(ngModel)]="nuevoLogroNombre"
+            />
+            <input
+              type="text"
+              name="nuevoLogroDesc"
+              placeholder="Descripción (opcional)"
+              [(ngModel)]="nuevoLogroDesc"
+            />
+            <div class="jd-new-logro-icon-picker">
+              <span class="jd-new-logro-icon-label">Icono del logro (opcional)</span>
+              <div class="jd-new-logro-icon-row">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="abrirPickerIconoLogro()"
+                >
+                  Seleccionar icono
+                </button>
+                <span class="jd-file-name">{{ nuevoLogroIconoLabel() }}</span>
+                <input
+                  #logroIconoInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  style="display: none;"
+                  (change)="onLogroIconoSelected($event)"
+                />
+              </div>
+            </div>
+            <div class="jd-new-logro-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Guardar logro</button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="cancelarNuevoLogro()">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (logrosStats().total > 0) {
+          <div class="jd-progress-wrap">
+            <div class="jd-progress-label-row">
+              <span>{{ logrosStats().obtenidos }} / {{ logrosStats().total }} obtenidos</span>
+              <span>{{ logrosStats().pct }}%</span>
+            </div>
+            <div class="jd-progress-track">
+              <div class="jd-progress-fill" [style.width.%]="logrosStats().pct"></div>
+            </div>
+          </div>
+
+          <div class="jd-logros-toolbar">
+            @if (logroDestacado(); as dest) {
+              <div class="jd-logros-highlight">
+                @if (dest.item.icono_url) {
+                  <img
+                    class="jd-highlight-icon"
+                    [src]="dest.item.icono_url"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                }
+                <div class="jd-highlight-meta">
+                  <span class="jd-highlight-kicker">
+                    {{ dest.esTuyo ? 'Tu logro más raro' : 'Próximo reto más raro' }} · {{ dest.pct }}%
+                  </span>
+                  <span class="jd-highlight-title">{{ dest.item.nombre }}</span>
+                </div>
+              </div>
+            }
+
+            <div class="jd-filter-pills" role="group" aria-label="Filtrar logros por estado">
+              @for (est of ['todos', 'obtenidos', 'pendientes']; track est) {
+                <button
+                  type="button"
+                  class="jd-filter-pill"
+                  [class.active]="filtroEstado() === est"
+                  (click)="filtroEstado.set($any(est))"
+                >
+                  {{ est === 'todos' ? 'Todos' : est === 'obtenidos' ? 'Obtenidos' : 'Pendientes' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="jd-achievements-list">
+          @if (logrosStats().total === 0) {
+            <div style="font-size:0.86rem; color:var(--text-dim); padding:0.75rem 0; grid-column: 1 / -1;">
+              Todavía no hay logros registrados para este juego. Puedes añadirlos manualmente con el botón superior.
+            </div>
+          } @else if (logrosVisibles().length === 0) {
+            <div style="font-size:0.86rem; color:var(--text-dim); padding:0.75rem 0; grid-column: 1 / -1;">
+              No hay logros que coincidan con este filtro.
+            </div>
+          } @else {
+            @for (l of logrosVisibles(); track l.id) {
+              <div
+                class="jd-achievement-row {{ getTierRareza(l.porcentaje_global).cls }}"
+                [class.is-unlocked]="isLogroObtenido(l)"
+                (contextmenu)="abrirMenuLogroManual($event, l)"
+              >
+                <div class="jd-ach-top">
+                  <div class="jd-ach-icon-wrap {{ getTierRareza(l.porcentaje_global).cls }}">
+                    <img
+                      class="jd-ach-icon"
+                      [src]="l.icono_url || '/trophy_default.svg'"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                  <div class="jd-ach-info">
+                    <span class="jd-ach-name">{{ l.nombre }}</span>
+                    @if (l.descripcion) {
+                      <span class="jd-ach-desc">{{ l.descripcion }}</span>
+                    }
+                  </div>
+                  <div class="jd-ach-top-actions">
+                    @if (l.origen === 'manual') {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-xs btn-del-logro"
+                        title="Eliminar logro manual"
+                        (click)="eliminarLogroManual(l.id)"
+                      >
+                        &times;
+                      </button>
+                    }
+                    <input
+                      type="checkbox"
+                      class="jd-logro-toggle"
+                      [checked]="isLogroObtenido(l)"
+                      title="Marcar como obtenido"
+                      (change)="toggleLogro(l)"
+                    />
+                  </div>
+                </div>
+                <div class="jd-ach-bottom">
+                  <div class="jd-rarity-meter">
+                    <span class="jd-rarity-tag {{ getTierRareza(l.porcentaje_global).cls }}">
+                      {{ getTierRareza(l.porcentaje_global).label }}
+                    </span>
+                    <div class="jd-rarity-bar-track">
+                      @if (l.porcentaje_global !== null && l.porcentaje_global !== undefined) {
+                        <div
+                          class="jd-rarity-bar-fill"
+                          [style.width.%]="getBarWidth(l.porcentaje_global)"
+                        ></div>
+                      }
+                    </div>
+                    <span class="jd-ach-rarity">
+                      {{
+                        l.porcentaje_global !== null && l.porcentaje_global !== undefined
+                          ? (+l.porcentaje_global).toFixed(1) + '%'
+                          : '—'
+                      }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<app-footer />
+
+<!-- INPUT OCULTO PARA IMÁGENES DEL CARRUSEL -->
+<input
+  #carouselFileInput
+  type="file"
+  accept="image/png,image/jpeg,image/webp,image/gif"
+  multiple
+  style="display: none;"
+  (change)="onCarouselFilesSelected($event)"
+/>
+
+<!-- MENÚ CONTEXTUAL DEL CARRUSEL DE IMÁGENES -->
+@if (carouselMenuVisible()) {
+  <div
+    id="carousel-context-menu"
+    class="context-menu"
+    style="display: block;"
+    [style.left.px]="carouselMenuX()"
+    [style.top.px]="carouselMenuY()"
+  >
+    <div class="context-menu-header">Carrusel 16:9</div>
+    <div class="context-menu-items">
+      @if (mediaItems().length > 0) {
+        <button type="button" class="context-menu-item" (click)="predefinirMediaActual()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span>Poner como imagen predefinida</span>
+        </button>
+      }
+      <button type="button" class="context-menu-item" (click)="abrirSelectorMediaCarrusel()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Añadir imágenes desde archivos</span>
+      </button>
+      @if (mediaItems().length > 0) {
+        <button type="button" class="context-menu-item danger" (click)="eliminarMediaActual()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span>Eliminar esta imagen</span>
+        </button>
+      }
+    </div>
+  </div>
+}
+
+<!-- MENÚ CONTEXTUAL PARA LOGROS MANUALES -->
+@if (logroMenuVisible()) {
+  <div
+    id="logro-context-menu"
+    class="context-menu"
+    style="display: block;"
+    [style.left.px]="logroMenuX()"
+    [style.top.px]="logroMenuY()"
+  >
+    <div class="context-menu-header">Logro manual</div>
+    <div class="context-menu-items">
+      <button
+        type="button"
+        class="context-menu-item danger"
+        (click)="logroMenuTargetId() && eliminarLogroManual(logroMenuTargetId()!)"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Eliminar logro</span>
+      </button>
+    </div>
+  </div>
+}
